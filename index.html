@@ -168,14 +168,19 @@
           </div>
 
           <div style="margin-top:10px">
-            <label>Minimum Necessary Attestation</label>
-            <div class="notice" style="display:flex;gap:10px;align-items:flex-start">
-              <input type="checkbox" id="minNecessaryChk" style="width:18px;height:18px;margin-top:2px"/>
-              <div>
-                I attest that I will access and share only the minimum necessary PHI for the stated purpose,
-                and I will not disclose PHI in public channels.
-              </div>
-            </div>
+<div class="notice" style="display:flex;gap:10px;align-items:flex-start">
+  <input type="checkbox" id="hipaaVerifiedChk" style="width:18px;height:18px;margin-top:2px"/>
+  <div>
+    I confirm that the caller has successfully completed HIPAA verification
+    and identity/authority has been validated.
+  </div>
+</div>
+
+<div style="margin-top:12px" class="actions">
+  <button class="btn primary" id="completeHipaaBtn">
+    Confirm & Unlock
+  </button>
+</div>
           </div>
 
           <div style="margin-top:12px" class="actions">
