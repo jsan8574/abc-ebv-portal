@@ -24,23 +24,23 @@
   const payerLine = document.getElementById('payerLine');
   const sessionStatus = document.getElementById('sessionStatus');
 
-  const purposeSelect = document.getElementById('purposeSelect');
-  const authoritySelect = document.getElementById('authoritySelect');
-  const verifMethodSelect = document.getElementById('verifMethodSelect');
+  // HIPAA (simple)
   const callRefInput = document.getElementById('callRefInput');
-  const minNecessaryChk = document.getElementById('minNecessaryChk');
+  const hipaaVerifiedChk = document.getElementById('hipaaVerifiedChk');
   const completeHipaaBtn = document.getElementById('completeHipaaBtn');
-  const hipaaFailBtn = document.getElementById('hipaaFailBtn');
 
+  // Eligibility/Benefits
   const eligKv = document.getElementById('eligKv');
   const accKv = document.getElementById('accKv');
   const eligStatusPill = document.getElementById('eligStatusPill');
   const benefitsTableBody = document.querySelector('#benefitsTable tbody');
 
+  // Auth lookup
   const authSearch = document.getElementById('authSearch');
   const authFilter = document.getElementById('authFilter');
   const authTableBody = document.querySelector('#authTable tbody');
 
+  // Modal
   const hipaaModal = document.getElementById('hipaaModal');
   const closeModalBtn = document.getElementById('closeModalBtn');
   const goHipaaBtn = document.getElementById('goHipaaBtn');
@@ -48,7 +48,7 @@
 
   const views = [
     { id: 'home', title: 'Member Search', sub: 'Search by Member ID to begin. Then complete HIPAA Verification to access PHI.' },
-    { id: 'hipaa', title: 'HIPAA Verification', sub: 'Verify request purpose and identity/authority. Complete attestation to unlock PHI.' },
+    { id: 'hipaa', title: 'HIPAA Verification', sub: 'Confirm HIPAA verification completion to unlock Eligibility and Benefits.' },
     { id: 'eligibility', title: 'Eligibility', sub: 'Eligibility dates, plan year, PCP/referral and accumulators for the selected member.' },
     { id: 'benefits', title: 'Benefits', sub: 'Service-level benefits (INN vs OON) + prior authorization requirements.' },
     { id: 'auth', title: 'Auth Code Lookup', sub: 'Search CPT/HCPCS codes and view whether prior authorization is required.' }
@@ -67,61 +67,78 @@
     }
   };
 
-  function randRef(){
+  function randRef() {
     const t = Date.now().toString(36).toUpperCase();
-    const r = Math.random().toString(36).slice(2,7).toUpperCase();
+    const r = Math.random().toString(36).slice(2, 7).toUpperCase();
     return `CALL-${t}-${r}`;
   }
 
-  function setPayerLine(){
+  function setPayerLine() {
     payerLine.textContent = `${DATA.payer.name} • ${DATA.payer.planType} • Plan Year ${DATA.payer.planYear}`;
   }
 
-  function setSessionStatus(){
-    sessionStatus.textContent = state.hipaaVerified ? `Session: Verified (${state.callRef})` : 'Session: Not Verified';
+  function setSessionStatus() {
+    sessionStatus.textContent = state.hipaaVerified
+      ? `Session: Verified (${state.callRef})`
+      : 'Session: Not Verified';
+
     hipaaBadge.textContent = state.hipaaVerified ? 'Verified' : 'Locked';
     hipaaBadge.className = 'badge ' + (state.hipaaVerified ? 'ok' : 'lock');
+
     eligBadge.className = 'badge ' + (state.hipaaVerified ? '' : 'lock');
     benBadge.className = 'badge ' + (state.hipaaVerified ? '' : 'lock');
+
     eligBadge.textContent = state.hipaaVerified ? 'Open' : 'Locked';
     benBadge.textContent = state.hipaaVerified ? 'Open' : 'Locked';
   }
 
-  function showView(id){
+  function showView(id) {
     // Gate: eligibility & benefits require member selected and hipaa verified
-    if((id === 'eligibility' || id === 'benefits') && !state.selectedPatient){
+    if ((id === 'eligibility' || id === 'benefits') && !state.selectedPatient) {
       openModal();
       id = 'home';
     }
-    if((id === 'eligibility' || id === 'benefits') && state.selectedPatient && !state.hipaaVerified){
+    if ((id === 'eligibility' || id === 'benefits') && state.selectedPatient && !state.hipaaVerified) {
       openModal();
       id = 'hipaa';
     }
 
-    document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
-    document.getElementById(`view-${id}`).style.display = '';
+    document.querySelectorAll('.view').forEach(v => (v.style.display = 'none'));
+    const viewEl = document.getElementById(`view-${id}`);
+    if (viewEl) viewEl.style.display = '';
+
     nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.view === id));
 
     const meta = views.find(v => v.id === id);
     pageTitle.textContent = meta?.title ?? 'Portal';
     pageSub.textContent = meta?.sub ?? '';
 
-    if(id === 'eligibility') renderEligibility();
-    if(id === 'benefits') renderBenefits();
-    if(id === 'auth') renderAuth();
+    if (id === 'eligibility') renderEligibility();
+    if (id === 'benefits') renderBenefits();
+    if (id === 'auth') renderAuth();
   }
 
-  function openModal(){
+  function openModal() {
     hipaaModal.style.display = 'flex';
   }
-  function closeModal(){
+  function closeModal() {
     hipaaModal.style.display = 'none';
   }
 
-  function renderMemberSummary(){
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    }[m]));
+  }
+
+  function renderMemberSummary() {
     const p = state.selectedPatient;
     memberSummary.innerHTML = '';
-    if(!p){
+    if (!p) {
       memberSummary.innerHTML = `
         <div class="item"><div class="k">Member</div><div class="v">—</div></div>
         <div class="item"><div class="k">DOB</div><div class="v">—</div></div>
@@ -138,9 +155,9 @@
     `;
   }
 
-  function renderEligibility(){
+  function renderEligibility() {
     const p = state.selectedPatient;
-    if(!p) return;
+    if (!p) return;
 
     eligStatusPill.textContent = p.eligibility.status || '—';
     eligStatusPill.className = 'pill ok';
@@ -153,16 +170,16 @@
       ['PCP on File', p.eligibility.pcp],
       ['Referral Required', p.eligibility.referralRequired],
     ];
-    if(p.eligibility.cob) entries.push(['COB', p.eligibility.cob]);
+    if (p.eligibility.cob) entries.push(['COB', p.eligibility.cob]);
 
-    eligKv.innerHTML = entries.map(([k,v]) => `
+    eligKv.innerHTML = entries.map(([k, v]) => `
       <div class="item">
         <div class="k">${escapeHtml(k)}</div>
         <div class="v">${escapeHtml(v ?? '—')}</div>
       </div>
     `).join('');
 
-    accKv.innerHTML = Object.entries(p.accumulators).map(([k,v]) => `
+    accKv.innerHTML = Object.entries(p.accumulators).map(([k, v]) => `
       <div class="item">
         <div class="k">${escapeHtml(k)}</div>
         <div class="v">${escapeHtml(v)}</div>
@@ -170,17 +187,17 @@
     `).join('');
   }
 
-  function formatBenefitBlock(obj){
+  function formatBenefitBlock(obj) {
     const rows = [];
-    if(obj.Copay) rows.push(`<b>Copay:</b> ${escapeHtml(obj.Copay)}`);
-    if(obj.Deductible) rows.push(`<b>Deductible:</b> ${escapeHtml(obj.Deductible)}`);
-    if(obj.Coinsurance) rows.push(`<b>Coinsurance:</b> ${escapeHtml(obj.Coinsurance)}`);
+    if (obj.Copay) rows.push(`<b>Copay:</b> ${escapeHtml(obj.Copay)}`);
+    if (obj.Deductible) rows.push(`<b>Deductible:</b> ${escapeHtml(obj.Deductible)}`);
+    if (obj.Coinsurance) rows.push(`<b>Coinsurance:</b> ${escapeHtml(obj.Coinsurance)}`);
     return rows.join('<br/>');
   }
 
-  function renderBenefits(){
+  function renderBenefits() {
     const p = state.selectedPatient;
-    if(!p) return;
+    if (!p) return;
     benefitsTableBody.innerHTML = p.benefits.map(b => `
       <tr>
         <td><b>${escapeHtml(b.service)}</b></td>
@@ -191,15 +208,15 @@
     `).join('');
   }
 
-  function renderAuth(){
+  function renderAuth() {
     const q = (authSearch.value || '').trim().toLowerCase();
     const f = authFilter.value;
 
     const rows = DATA.authCodes.filter(r => {
       const hit = !q || r.code.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q);
-      if(!hit) return false;
-      if(f === 'required') return r.auth === true;
-      if(f === 'not_required') return r.auth === false;
+      if (!hit) return false;
+      if (f === 'required') return r.auth === true;
+      if (f === 'not_required') return r.auth === false;
       return true;
     });
 
@@ -212,59 +229,29 @@
     `).join('');
   }
 
-  function escapeHtml(str){
-    return String(str ?? '').replace(/[&<>"']/g, (m) => ({
-      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
-    }[m]));
-  }
-
-  function setSelectedPatientByMemberId(memberId){
+  function setSelectedPatientByMemberId(memberId) {
     const p = DATA.patients.find(x => x.memberId === memberId);
     state.selectedMemberId = memberId;
     state.selectedPatient = p || null;
     renderMemberSummary();
-    if(!p){
+
+    if (!p) {
       alert('Member not found in training dataset.');
       return false;
     }
+
     // Reset HIPAA on new member selection (forces workflow)
     state.hipaaVerified = false;
     state.callRef = randRef();
     callRefInput.value = state.callRef;
-    minNecessaryChk.checked = false;
-    authoritySelect.value = 'Yes - Provider office staff';
+
+    if (hipaaVerifiedChk) hipaaVerifiedChk.checked = false;
+
     setSessionStatus();
     return true;
   }
 
-  function completeHipaa(verified){
-    const authority = authoritySelect.value;
-    if(!verified){
-      state.hipaaVerified = false;
-      setSessionStatus();
-      return;
-    }
-    if(!state.selectedPatient){
-      alert('Select a member first.');
-      showView('home');
-      return;
-    }
-    if(authority.startsWith('No')){
-      alert('Authority could not be verified. Keep session locked.');
-      state.hipaaVerified = false;
-      setSessionStatus();
-      return;
-    }
-    if(!minNecessaryChk.checked){
-      alert('Please confirm Minimum Necessary attestation.');
-      return;
-    }
-    state.hipaaVerified = true;
-    setSessionStatus();
-    showView('eligibility');
-  }
-
-  function resetSession(){
+  function resetSession() {
     state.selectedMemberId = null;
     state.selectedPatient = null;
     state.hipaaVerified = false;
@@ -276,7 +263,7 @@
     callerRoleSelect.value = 'Billing Office';
 
     callRefInput.value = randRef();
-    minNecessaryChk.checked = false;
+    if (hipaaVerifiedChk) hipaaVerifiedChk.checked = false;
 
     renderMemberSummary();
     setSessionStatus();
@@ -286,13 +273,13 @@
   // Wiring
   nav.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-view]');
-    if(!btn) return;
+    if (!btn) return;
     showView(btn.dataset.view);
   });
 
   searchBtn.addEventListener('click', () => {
     const memberId = memberIdInput.value.trim();
-    if(!memberId) return alert('Enter a Member ID.');
+    if (!memberId) return alert('Enter a Member ID.');
     setSelectedPatientByMemberId(memberId);
   });
 
@@ -303,8 +290,24 @@
 
   openHipaaBtn.addEventListener('click', () => showView('hipaa'));
 
-  completeHipaaBtn.addEventListener('click', () => completeHipaa(true));
-  hipaaFailBtn.addEventListener('click', () => completeHipaa(false));
+  completeHipaaBtn.addEventListener('click', () => {
+    if (!state.selectedPatient) {
+      alert('Select a member first.');
+      showView('home');
+      return;
+    }
+    if (!hipaaVerifiedChk || !hipaaVerifiedChk.checked) {
+      alert('Please confirm HIPAA verification.');
+      return;
+    }
+
+    state.hipaaVerified = true;
+    state.callRef = randRef();
+    callRefInput.value = state.callRef;
+
+    setSessionStatus();
+    showView('eligibility');
+  });
 
   resetBtn.addEventListener('click', resetSession);
 
