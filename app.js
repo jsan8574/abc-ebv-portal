@@ -1,7 +1,6 @@
 (() => {
   const DATA = window.ABC_EBV_DATA;
 
-  // Elements
   const nav = document.getElementById('nav');
   const pageTitle = document.getElementById('pageTitle');
   const pageSub = document.getElementById('pageSub');
@@ -10,6 +9,7 @@
   const providerNpiInput = document.getElementById('providerNpiInput');
   const callerNameInput = document.getElementById('callerNameInput');
   const callerRoleSelect = document.getElementById('callerRoleSelect');
+  const callerPhoneInput = document.getElementById('callerPhoneInput');
   const searchBtn = document.getElementById('searchBtn');
   const demoBtn = document.getElementById('demoBtn');
   const memberSummary = document.getElementById('memberSummary');
@@ -24,23 +24,25 @@
   const payerLine = document.getElementById('payerLine');
   const sessionStatus = document.getElementById('sessionStatus');
 
-  // HIPAA (simple)
   const callRefInput = document.getElementById('callRefInput');
   const hipaaVerifiedChk = document.getElementById('hipaaVerifiedChk');
   const completeHipaaBtn = document.getElementById('completeHipaaBtn');
 
-  // Eligibility/Benefits
   const eligKv = document.getElementById('eligKv');
   const accKv = document.getElementById('accKv');
   const eligStatusPill = document.getElementById('eligStatusPill');
   const benefitsTableBody = document.querySelector('#benefitsTable tbody');
 
-  // Auth lookup
   const authSearch = document.getElementById('authSearch');
   const authFilter = document.getElementById('authFilter');
   const authTableBody = document.querySelector('#authTable tbody');
 
-  // Modal
+  const providerLookupInput = document.getElementById('providerLookupInput');
+  const providerLookupBtn = document.getElementById('providerLookupBtn');
+  const useSearchNpiBtn = document.getElementById('useSearchNpiBtn');
+  const providerLookupResult = document.getElementById('providerLookupResult');
+  const providerTableBody = document.querySelector('#providerTable tbody');
+
   const hipaaModal = document.getElementById('hipaaModal');
   const closeModalBtn = document.getElementById('closeModalBtn');
   const goHipaaBtn = document.getElementById('goHipaaBtn');
@@ -51,10 +53,10 @@
     { id: 'hipaa', title: 'HIPAA Verification', sub: 'Confirm HIPAA verification completion to unlock Eligibility and Benefits.' },
     { id: 'eligibility', title: 'Eligibility', sub: 'Eligibility dates, plan year, PCP/referral and accumulators for the selected member.' },
     { id: 'benefits', title: 'Benefits', sub: 'Service-level benefits (INN vs OON) + prior authorization requirements.' },
+    { id: 'provider-network', title: 'Provider Network', sub: 'Check if a provider is In-Network or Out-of-Network using the NPI.' },
     { id: 'auth', title: 'Auth Code Lookup', sub: 'Search CPT/HCPCS codes and view whether prior authorization is required.' }
   ];
 
-  // State
   const state = {
     selectedMemberId: null,
     selectedPatient: null,
@@ -64,6 +66,7 @@
       providerNpi: '',
       callerName: '',
       callerRole: '',
+      callerPhone: ''
     }
   };
 
@@ -93,7 +96,6 @@
   }
 
   function showView(id) {
-    // Gate: eligibility & benefits require member selected and hipaa verified
     if ((id === 'eligibility' || id === 'benefits') && !state.selectedPatient) {
       openModal();
       id = 'home';
@@ -116,11 +118,16 @@
     if (id === 'eligibility') renderEligibility();
     if (id === 'benefits') renderBenefits();
     if (id === 'auth') renderAuth();
+    if (id === 'provider-network') {
+      renderProviderTable();
+      providerLookupResult.innerHTML = '';
+    }
   }
 
   function openModal() {
     hipaaModal.style.display = 'flex';
   }
+
   function closeModal() {
     hipaaModal.style.display = 'none';
   }
@@ -168,8 +175,9 @@
       ['Plan Year', p.eligibility.planYear],
       ['Relationship', p.relationship],
       ['PCP on File', p.eligibility.pcp],
-      ['Referral Required', p.eligibility.referralRequired],
+      ['Referral Required', p.eligibility.referralRequired]
     ];
+
     if (p.eligibility.cob) entries.push(['COB', p.eligibility.cob]);
 
     eligKv.innerHTML = entries.map(([k, v]) => `
@@ -198,6 +206,7 @@
   function renderBenefits() {
     const p = state.selectedPatient;
     if (!p) return;
+
     benefitsTableBody.innerHTML = p.benefits.map(b => `
       <tr>
         <td><b>${escapeHtml(b.service)}</b></td>
@@ -229,6 +238,69 @@
     `).join('');
   }
 
+  function renderProviderTable() {
+    providerTableBody.innerHTML = DATA.providers.map(r => `
+      <tr>
+        <td>${escapeHtml(r.provider)}</td>
+        <td><b>${escapeHtml(r.npi)}</b></td>
+        <td>${escapeHtml(r.department)}</td>
+        <td>${escapeHtml(r.specialization)}</td>
+        <td>${r.networkStatus === 'In-Network'
+          ? '<span class="pill ok">In-Network</span>'
+          : '<span class="pill warn">Out-of-Network</span>'}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function lookupProviderByNpi() {
+    const npi = (providerLookupInput?.value || '').trim();
+    providerLookupResult.innerHTML = '';
+
+    if (!npi) {
+      alert('Enter an NPI.');
+      return;
+    }
+
+    const found = DATA.providers.find(p => p.npi === npi);
+
+    if (!found) {
+      providerLookupResult.innerHTML = `
+        <div class="item">
+          <div class="k">Result</div>
+          <div class="v">No provider found for NPI ${escapeHtml(npi)}. Treat as Out-of-Network unless separately validated.</div>
+        </div>
+      `;
+      return;
+    }
+
+    providerLookupResult.innerHTML = `
+      <div class="item">
+        <div class="k">Provider</div>
+        <div class="v">${escapeHtml(found.provider)}</div>
+      </div>
+      <div class="item">
+        <div class="k">NPI</div>
+        <div class="v">${escapeHtml(found.npi)}</div>
+      </div>
+      <div class="item">
+        <div class="k">Department</div>
+        <div class="v">${escapeHtml(found.department)}</div>
+      </div>
+      <div class="item">
+        <div class="k">Specialization</div>
+        <div class="v">${escapeHtml(found.specialization)}</div>
+      </div>
+      <div class="item">
+        <div class="k">Network Status</div>
+        <div class="v">${found.networkStatus === 'In-Network'
+          ? '<span class="pill ok">In-Network</span>'
+          : '<span class="pill warn">Out-of-Network</span>'}
+        </div>
+      </div>
+    `;
+  }
+
   function setSelectedPatientByMemberId(memberId) {
     const p = DATA.patients.find(x => x.memberId === memberId);
     state.selectedMemberId = memberId;
@@ -240,7 +312,6 @@
       return false;
     }
 
-    // Reset HIPAA on new member selection (forces workflow)
     state.hipaaVerified = false;
     state.callRef = randRef();
     callRefInput.value = state.callRef;
@@ -261,16 +332,18 @@
     providerNpiInput.value = '';
     callerNameInput.value = '';
     callerRoleSelect.value = 'Billing Office';
+    if (callerPhoneInput) callerPhoneInput.value = '';
 
     callRefInput.value = randRef();
     if (hipaaVerifiedChk) hipaaVerifiedChk.checked = false;
+    if (providerLookupInput) providerLookupInput.value = '';
+    if (providerLookupResult) providerLookupResult.innerHTML = '';
 
     renderMemberSummary();
     setSessionStatus();
     showView('home');
   }
 
-  // Wiring
   nav.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-view]');
     if (!btn) return;
@@ -279,7 +352,10 @@
 
   searchBtn.addEventListener('click', () => {
     const memberId = memberIdInput.value.trim();
-    if (!memberId) return alert('Enter a Member ID.');
+    if (!memberId) {
+      alert('Enter a Member ID.');
+      return;
+    }
     setSelectedPatientByMemberId(memberId);
   });
 
@@ -296,6 +372,19 @@
       showView('home');
       return;
     }
+
+    const phone = callerPhoneInput?.value.trim();
+    if (!phone) {
+      alert('Caller call-back number is required before completing HIPAA verification.');
+      showView('home');
+      return;
+    }
+
+    state.context.callerPhone = phone;
+    state.context.providerNpi = providerNpiInput?.value.trim() || '';
+    state.context.callerName = callerNameInput?.value.trim() || '';
+    state.context.callerRole = callerRoleSelect?.value || '';
+
     if (!hipaaVerifiedChk || !hipaaVerifiedChk.checked) {
       alert('Please confirm HIPAA verification.');
       return;
@@ -309,6 +398,18 @@
     showView('eligibility');
   });
 
+  providerLookupBtn.addEventListener('click', lookupProviderByNpi);
+
+  useSearchNpiBtn.addEventListener('click', () => {
+    const npi = providerNpiInput?.value.trim();
+    if (!npi) {
+      alert('No Provider NPI found in Member Search.');
+      return;
+    }
+    providerLookupInput.value = npi;
+    lookupProviderByNpi();
+  });
+
   resetBtn.addEventListener('click', resetSession);
 
   authSearch.addEventListener('input', renderAuth);
@@ -316,12 +417,15 @@
 
   closeModalBtn.addEventListener('click', closeModal);
   stayBtn.addEventListener('click', closeModal);
-  goHipaaBtn.addEventListener('click', () => { closeModal(); showView('hipaa'); });
+  goHipaaBtn.addEventListener('click', () => {
+    closeModal();
+    showView('hipaa');
+  });
 
-  // Init
   setPayerLine();
   callRefInput.value = randRef();
   renderMemberSummary();
   setSessionStatus();
   renderAuth();
+  renderProviderTable();
 })();
