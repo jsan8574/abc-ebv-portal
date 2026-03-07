@@ -88,21 +88,29 @@
               </div>
             </div>
 
-            <div style="margin-top:10px" class="fieldrow">
-              <div>
-                <label>Caller Name</label>
-                <input id="callerNameInput" placeholder="e.g., Jane Lopez"/>
-              </div>
-              <div>
-                <label>Caller Role</label>
-                <select id="callerRoleSelect">
-                  <option value="Billing Office">Billing Office</option>
-                  <option value="Front Desk">Front Desk</option>
-                  <option value="Clinical Staff">Clinical Staff</option>
-                  <option value="Third-Party Vendor">Third-Party Vendor</option>
-                </select>
-              </div>
-            </div>
+<div style="margin-top:10px" class="fieldrow">
+  <div>
+    <label>Caller Name</label>
+    <input id="callerNameInput" placeholder="e.g., Jane Lopez"/>
+  </div>
+
+  <div>
+    <label>Caller Role</label>
+    <select id="callerRoleSelect">
+      <option value="Billing Office">Billing Office</option>
+      <option value="Front Desk">Front Desk</option>
+      <option value="Clinical Staff">Clinical Staff</option>
+      <option value="Third-Party Vendor">Third-Party Vendor</option>
+    </select>
+  </div>
+</div>
+
+<div style="margin-top:10px" class="fieldrow">
+  <div>
+    <label>Caller Call-Back Number</label>
+    <input id="callerPhoneInput" placeholder="e.g., (555) 123-4567"/>
+  </div>
+</div>
 
             <div style="margin-top:12px" class="actions">
               <button class="btn primary" id="searchBtn">Search Member</button>
@@ -124,79 +132,38 @@
       </section>
 
       <!-- HIPAA -->
-      <section class="card view" id="view-hipaa" style="display:none">
-        <div class="card-h">
-          <h3>HIPAA Verification (Training Workflow)</h3>
-          <span class="pill warn">Required before PHI</span>
-        </div>
-        <div class="card-b">
-          <div class="notice">
-            <b>Minimum Necessary:</b> Only access and disclose information needed for the stated purpose.
-            Confirm identity/authority of the caller and document verification details.
-          </div>
-
-          <div class="hr"></div>
-
-          <div class="fieldrow">
-            <div>
-              <label>Purpose of Request</label>
-              <select id="purposeSelect">
-                <option value="Eligibility verification">Eligibility verification</option>
-                <option value="Benefits verification">Benefits verification</option>
-                <option value="Prior authorization inquiry">Prior authorization inquiry</option>
-              </select>
-            </div>
-            <div>
-              <label>Relationship / Authority Confirmed</label>
-              <select id="authoritySelect">
-                <option value="Yes - Provider office staff">Yes - Provider office staff</option>
-                <option value="Yes - Authorized representative">Yes - Authorized representative</option>
-                <option value="No - Cannot verify">No - Cannot verify</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="margin-top:10px" class="fieldrow">
-            <div>
-              <label>Verification Method</label>
-              <select id="verifMethodSelect">
-                <option value="Provider NPI + Caller callback">Provider NPI + Caller callback</option>
-                <option value="TIN + Practice address">TIN + Practice address</option>
-                <option value="Security question">Security question</option>
-              </select>
-            </div>
-            <div>
-              <label>Reference / Call ID (auto-generated)</label>
-              <input id="callRefInput" readonly />
-            </div>
-          </div>
-
-          <div style="margin-top:10px">
-<div class="notice" style="display:flex;gap:10px;align-items:flex-start">
-  <input type="checkbox" id="hipaaVerifiedChk" style="width:18px;height:18px;margin-top:2px"/>
-  <div>
-    I confirm that the caller has successfully completed HIPAA verification
-    and identity/authority has been validated.
+<section class="card view" id="view-hipaa" style="display:none">
+  <div class="card-h">
+    <h3>HIPAA Verification</h3>
+    <span class="pill warn">Required before PHI</span>
   </div>
-</div>
 
-<div style="margin-top:12px" class="actions">
-  <button class="btn primary" id="completeHipaaBtn">
-    Confirm & Unlock
-  </button>
-</div>
-          </div>
+  <div class="card-b">
+    <div class="notice">
+      Confirm that the caller successfully completed HIPAA verification before accessing eligibility and benefits information.
+    </div>
 
-          <div style="margin-top:12px" class="actions">
-            <button class="btn primary" id="completeHipaaBtn">Complete HIPAA Verification</button>
-            <button class="btn" id="hipaaFailBtn">Mark as Not Verified</button>
-          </div>
+    <div class="hr"></div>
 
-          <div style="margin-top:12px" class="notice small">
-            Training note: If “No - Cannot verify” is selected, the portal will remain locked.
-          </div>
-        </div>
-      </section>
+    <div class="fieldrow">
+      <div>
+        <label>Reference / Call ID</label>
+        <input id="callRefInput" readonly />
+      </div>
+    </div>
+
+    <div class="notice" style="margin-top:12px;display:flex;gap:10px;align-items:flex-start">
+      <input type="checkbox" id="hipaaVerifiedChk"/>
+      <div>
+        I confirm that the caller has successfully completed HIPAA verification and identity/authority has been validated.
+      </div>
+    </div>
+
+    <div style="margin-top:12px" class="actions">
+      <button class="btn primary" id="completeHipaaBtn">Confirm & Unlock</button>
+    </div>
+  </div>
+</section>
 
       <!-- ELIGIBILITY -->
       <section class="card view" id="view-eligibility" style="display:none">
