@@ -238,7 +238,43 @@
           </div>
         </div>
       </section>
+<section class="card view" id="view-provider-network" style="display:none">
+  <div class="card-h">
+    <h3>Provider Network Lookup</h3>
+    <span class="small">Check if provider is In-Network or Out-of-Network by NPI</span>
+  </div>
+  <div class="card-b">
+    <div class="fieldrow">
+      <div>
+        <label>Provider NPI</label>
+        <input id="providerLookupInput" placeholder="Enter NPI" />
+      </div>
+      <div style="display:flex;align-items:end;gap:10px;">
+        <button class="btn primary" id="providerLookupBtn">Check Network Status</button>
+        <button class="btn" id="useSearchNpiBtn">Use Search NPI</button>
+      </div>
+    </div>
 
+    <div class="hr"></div>
+
+    <div id="providerLookupResult" class="kv"></div>
+
+    <div class="hr"></div>
+
+    <table class="table" id="providerTable">
+      <thead>
+        <tr>
+          <th>Provider</th>
+          <th>NPI</th>
+          <th>Department</th>
+          <th>Specialization</th>
+          <th>Network Status</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
       <!-- AUTH -->
       <section class="card view" id="view-auth" style="display:none">
         <div class="card-h">
